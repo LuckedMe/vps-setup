@@ -74,12 +74,13 @@ chmod 644 /home/dad/workspace/www/cv/public/*
 
 The folder is mounted live: new and changed files are served at once, **no restart and no rebuild**.
 
-`https://cv.lucked.me/` (the root) answers `403` while `public/` has no `index.html`. Either open the file URL directly (`https://cv.lucked.me/cv.vitalii.sotnykov_ENG.pdf`) or add a minimal page:
+`https://cv.lucked.me/` (the root) answers `403` while `public/` has no `index.html`. Either open the file URL directly (`https://cv.lucked.me/cv.vitalii.sotnykov_ENG.pdf`) or add a minimal page that redirects the root to the PDF (the link is a fallback if the redirect does not fire):
 
 ```bash
 cat > /home/dad/workspace/www/cv/public/index.html <<'HTML'
 <!doctype html>
 <meta charset="utf-8">
+<meta http-equiv="refresh" content="0; url=/cv.vitalii.sotnykov_ENG.pdf">
 <title>CV</title>
 <p><a href="/cv.vitalii.sotnykov_ENG.pdf">Download my CV (PDF)</a></p>
 HTML
