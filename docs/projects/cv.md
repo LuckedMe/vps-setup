@@ -104,7 +104,24 @@ In the browser: `https://cv.lucked.me/cv.vitalii.sotnykov_ENG.pdf` opens the PDF
 
 ### 24.5 Updating
 
-Replacing a file is just step 24.3 again. If you replaced `cv.vitalii.sotnykov_ENG.pdf` and still see the old one, Cloudflare serves it from its cache: Cloudflare dashboard → the `lucked.me` zone → Caching → Configuration → **Purge Cache** → Custom purge → the URL `https://cv.lucked.me/cv.vitalii.sotnykov_ENG.pdf` (or a Cache Rule with a short Edge TTL for this hostname). After changing the compose file: `docker compose up -d`; to update the nginx image: `docker compose pull && docker compose up -d && docker image prune -f`.
+Replacing a file is just step 24.3 again. If you replaced `cv.vitalii.sotnykov_ENG.pdf` and still see the old one, Cloudflare serves it from its cache: Cloudflare dashboard → the `lucked.me` zone → Caching → Configuration → **Purge Cache** → Custom purge → the URL `https://cv.lucked.me/cv.vitalii.sotnykov_ENG.pdf` (also purge any query-string variants you opened, such as `...pdf?1`: each is cached separately), then hard-reload in the browser (`Ctrl+Shift+R`). To stop this from happening again, add the Cache Rule below. After changing the compose file: `docker compose up -d`; to update the nginx image: `docker compose pull && docker compose up -d && docker image prune -f`.
+
+**Cache Rule (set once).** Cloudflare dashboard → the `lucked.me` zone → Caching → **Cache Rules** → **Create rule**:
+
+| Field | Value |
+|---|---|
+| Rule name | `cv no cache` |
+| When incoming requests match | Hostname equals `cv.lucked.me` |
+| Cache eligibility | **Bypass cache** |
+| Browser TTL (if offered) | Respect origin or bypass, not a fixed time |
+
+Deploy the rule, then purge the old copies once (as above). Every request now reaches the server, which is fine for a small static site. Check:
+
+```bash
+curl -sI https://cv.lucked.me/cv.vitalii.sotnykov_ENG.pdf | grep -iE 'cf-cache-status|cache-control|content-length'   # cf-cache-status: BYPASS or DYNAMIC
+```
+
+If `cache-control: max-age=14400` is still there, set Caching → Configuration → **Browser Cache TTL** to **Respect Existing Headers** (this applies to the whole zone). Browsers that already cached a file keep it until that time expires.
 
 ### 24.6 Backups
 
@@ -124,4 +141,4 @@ Nothing to back up on the server beyond the files themselves: keep the originals
 | `403 Forbidden` on `/` | No `index.html` in `public/` (24.3). On a file URL: the file or folder is not world-readable (`chmod 644` / `755`). |
 | `404 Not Found` (nginx page) on a file | Wrong name or case (file names are case-sensitive: `CV.vitalii.sotnykov_ENG.pdf` ≠ `cv.vitalii.sotnykov_ENG.pdf`), or the file is not directly in `public/`. |
 | `network reverse-proxy declared as external, but could not be found` | The shared infrastructure is not running (step 10): start Traefik or `docker network create reverse-proxy`. |
-| Old file after replacing it | Cloudflare cache: purge the URL (24.5). |
+| Old file after replacing it | Cloudflare or browser cache: purge the URL and add the Cache Rule (24.5). |
